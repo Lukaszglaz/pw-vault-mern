@@ -16,34 +16,42 @@ router.get("/", async (req, res) => {
 
 // CREATE
 router.post("/", async (req, res) => {
-  const { title, username = "", url = "", notes = "", password } = req.body || {};
-  if (!title || !password) return res.status(400).json({ error: "title & password required" });
+  try {
+    const { title, password, username, url, notes } = req.body;
 
-  const passwordEnc = encryptText(password);
-  const entry = await Entry.create({
-    userId: req.user.id,
-    title,
-    username,
-    url,
-    notes,
-    passwordEnc
-  });
+    const encryptedPayload = encryptText(password);
 
-  res.json({ id: entry._id });
+    const newEntry = await Entry.create({
+      userId: req.user.id,
+      title,
+      username,
+      url,
+      notes,
+      password: encryptedPayload,
+    });
+
+    res.status(201).json(newEntry);
+  } catch (e) {
+    res.status(500).json({ error: "Błąd zapisu" });
+  }
 });
 
 // UPDATE (opcjonalnie zmiana hasła)
 router.put("/:id", async (req, res) => {
   const { title, username, url, notes, password } = req.body || {};
 
-  const entry = await Entry.findOne({ _id: req.params.id, userId: req.user.id });
+  const entry = await Entry.findOne({
+    _id: req.params.id,
+    userId: req.user.id,
+  });
   if (!entry) return res.status(404).json({ error: "not found" });
 
   if (title !== undefined) entry.title = title;
   if (username !== undefined) entry.username = username;
   if (url !== undefined) entry.url = url;
   if (notes !== undefined) entry.notes = notes;
-  if (password !== undefined && String(password).length > 0) entry.passwordEnc = encryptText(password);
+  if (password !== undefined && String(password).length > 0)
+    entry.passwordEnc = encryptText(password);
 
   await entry.save();
   res.json({ ok: true });
@@ -51,17 +59,28 @@ router.put("/:id", async (req, res) => {
 
 // DELETE
 router.delete("/:id", async (req, res) => {
-  const out = await Entry.deleteOne({ _id: req.params.id, userId: req.user.id });
+  const out = await Entry.deleteOne({
+    _id: req.params.id,
+    userId: req.user.id,
+  });
   res.json({ deleted: out.deletedCount === 1 });
 });
 
 // REVEAL (zwraca odszyfrowane hasło) — dydaktycznie OK, produkcyjnie raczej NIE
 router.get("/:id/reveal", async (req, res) => {
-  const entry = await Entry.findOne({ _id: req.params.id, userId: req.user.id });
-  if (!entry) return res.status(404).json({ error: "not found" });
+  try {
+    const entry = await Entry.findOne({
+      _id: req.params.id,
+      userId: req.user.id,
+    });
+    if (!entry) return res.status(404).json({ error: "Nie znaleziono" });
 
-  const plain = decryptText(entry.passwordEnc);
-  res.json({ password: plain });
+    const decryptedPassword = decryptText(entry.passwordEnc);
+
+    res.json({ password: decryptedPassword });
+  } catch (e) {
+    res.status(500).json({ error: "Błąd deszyfrowania" });
+  }
 });
 
 module.exports = router;

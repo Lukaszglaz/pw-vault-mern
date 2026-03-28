@@ -19,11 +19,15 @@ app.use("/api/vault", vaultRoutes);
 
 const PORT = process.env.BACKEND_PORT || 5001;
 
-connectDb()
-  .then(() => {
-    app.listen(PORT, () => console.log(`Backend listening on :${PORT}`));
-  })
-  .catch((err) => {
-    console.error("DB connect failed:", err);
-    process.exit(1);
-  });
+if (process.env.NODE_ENV !== "test") {
+  connectDb()
+    .then(() => {
+      app.listen(PORT, () => console.log(`Backend listening on :${PORT}`));
+    })
+    .catch((err) => {
+      console.error("DB connect failed:", err);
+      process.exit(1);
+    });
+}
+
+module.exports = app; // Exportujemy app do testów

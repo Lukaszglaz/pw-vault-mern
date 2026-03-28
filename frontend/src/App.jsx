@@ -5,6 +5,7 @@ export default function App() {
   const [mode, setMode] = useState("login"); // login|register
   const [email, setEmail] = useState("test@example.com");
   const [password, setPassword] = useState("password123");
+  const [twoFactorCode, setTwoFactorCode] = useState("");
   const [token, setTok] = useState(localStorage.getItem("token") || "");
 
   const [entries, setEntries] = useState([]);
@@ -28,7 +29,10 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (token) loadEntries().catch((e) => setMsg(e?.response?.data?.error || "Load failed"));
+    if (token)
+      loadEntries().catch((e) =>
+        setMsg(e?.response?.data?.error || "Load failed"),
+      );
   }, [token]);
 
   async function handleAuth() {
@@ -39,7 +43,11 @@ export default function App() {
         setMode("login");
         setMsg("Zarejestrowano. Zaloguj się.");
       } else {
-        const { data } = await api.post("/auth/login", { email, password });
+        const { data } = await api.post("/auth/login", {
+          email,
+          password,
+          twoFactorCode,
+        });
         setTok(data.token);
       }
     } catch (e) {
@@ -50,8 +58,18 @@ export default function App() {
   async function addEntry() {
     setMsg("");
     try {
-      await api.post("/vault", { title, username: u, url, notes, password: pw });
-      setTitle(""); setU(""); setUrl(""); setNotes(""); setPw("");
+      await api.post("/vault", {
+        title,
+        username: u,
+        url,
+        notes,
+        password: pw,
+      });
+      setTitle("");
+      setU("");
+      setUrl("");
+      setNotes("");
+      setPw("");
       await loadEntries();
     } catch (e) {
       setMsg(e?.response?.data?.error || "Add failed");
@@ -84,15 +102,36 @@ export default function App() {
 
         <div className="card">
           <div className="row">
-            <button className={mode==="login" ? "active":""} onClick={() => setMode("login")}>Logowanie</button>
-            <button className={mode==="register" ? "active":""} onClick={() => setMode("register")}>Rejestracja</button>
+            <button
+              className={mode === "login" ? "active" : ""}
+              onClick={() => setMode("login")}
+            >
+              Logowanie
+            </button>
+            <button
+              className={mode === "register" ? "active" : ""}
+              onClick={() => setMode("register")}
+            >
+              Rejestracja
+            </button>
           </div>
 
           <label>Email</label>
           <input value={email} onChange={(e) => setEmail(e.target.value)} />
 
           <label>Hasło</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <input
+            type="text"
+            placeholder="Code 2FA (np. 123456)"
+            value={twoFactorCode}
+            onChange={(e) => setTwoFactorCode(e.target.value)}
+          />
 
           <button className="primary" onClick={handleAuth}>
             {mode === "register" ? "Utwórz konto" : "Zaloguj"}
@@ -128,9 +167,17 @@ export default function App() {
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
 
           <label>Hasło *</label>
-          <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          <input
+            type="password"
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+          />
 
-          <button className="primary" onClick={addEntry} disabled={!title || !pw}>
+          <button
+            className="primary"
+            onClick={addEntry}
+            disabled={!title || !pw}
+          >
             Zapisz
           </button>
 
@@ -154,13 +201,14 @@ export default function App() {
                   </div>
                   <div className="row">
                     <button onClick={() => reveal(e._id)}>Pokaż</button>
-                    <button className="danger" onClick={() => delEntry(e._id)}>Usuń</button>
+                    <button className="danger" onClick={() => delEntry(e._id)}>
+                      Usuń
+                    </button>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-
         </div>
       </div>
     </div>
